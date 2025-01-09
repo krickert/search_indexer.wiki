@@ -197,7 +197,7 @@ repositories {
 
 # What if I don't have an init file or what if I want to encrypt my password?
 
-Certainly! Let's address both of your questions:
+
 
 ---
 
