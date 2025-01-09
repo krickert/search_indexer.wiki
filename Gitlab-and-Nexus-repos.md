@@ -1,32 +1,45 @@
-To add a Maven repository to your Kotlin Gradle build file and push JAR files to a GitLab repository, you'll need to follow these steps:
+Here's a clean setup for your Java project using Kotlin Gradle DSL syntax:
 
-### 1. Add the Maven Repository to Your `build.gradle.kts`
-In your `build.gradle.kts` file, define the Nexus repository (or any other Maven repository) where dependencies will be pulled from, and configure the GitLab repository for publishing your JARs.
-
-#### Example:
+### `build.gradle.kts`
 ```kotlin
 plugins {
-    kotlin("jvm") version "1.9.10" // Replace with your Kotlin version
-    `maven-publish`               // For publishing to Maven repositories
+    java
+    `maven-publish`
 }
 
 group = "com.example" // Replace with your group ID
 version = "1.0.0"     // Replace with your version
 
 repositories {
+    // Nexus repository for reading dependencies
     maven {
-        url = uri("https://nexus.example.com/repository/maven-public/") // Replace with your Nexus repository URL
+        url = uri("https://nexus.example.com/repository/maven-public/") // Replace with your Nexus URL
         credentials {
-            username = "your-username" // Replace with Nexus username
-            password = "your-password" // Replace with Nexus password
+            username = "your-nexus-username" // Replace with Nexus username
+            password = "your-nexus-password" // Replace with Nexus password
         }
     }
-    mavenCentral() // Add other repositories as needed
+    
+    // GitLab Maven repository for reading dependencies
+    maven {
+        url = uri("https://gitlab.example.com/api/v4/projects/<PROJECT_ID>/packages/maven") // Replace with GitLab Maven URL
+        credentials(HttpHeaderCredentials::class) {
+            name = "Private-Token"
+            value = "your-gitlab-private-token" // Replace with GitLab personal access token
+        }
+        authentication {
+            create<HttpHeaderAuthentication>("header")
+        }
+    }
 }
 
 dependencies {
-    implementation(kotlin("stdlib"))
-    // Add other dependencies
+    implementation("org.apache.commons:commons-lang3:3.12.0") // Example dependency
+    testImplementation("junit:junit:4.13.2") // Example test dependency
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 publishing {
@@ -36,11 +49,12 @@ publishing {
         }
     }
     repositories {
+        // GitLab Maven repository for publishing artifacts
         maven {
-            url = uri("https://gitlab.example.com/api/v4/projects/<PROJECT_ID>/packages/maven") // Replace with your GitLab Maven repo URL
+            url = uri("https://gitlab.example.com/api/v4/projects/<PROJECT_ID>/packages/maven") // Replace with GitLab Maven URL
             credentials(HttpHeaderCredentials::class) {
                 name = "Private-Token"
-                value = "your-gitlab-private-token" // Replace with your GitLab personal access token (PAT)
+                value = "your-gitlab-private-token" // Replace with GitLab personal access token
             }
             authentication {
                 create<HttpHeaderAuthentication>("header")
@@ -50,43 +64,24 @@ publishing {
 }
 ```
 
-### 2. Replace Placeholder Values
-- **Nexus Repository:**
-  - Replace `https://nexus.example.com/repository/maven-public/` with your Nexus repository URL.
-  - Replace `your-username` and `your-password` with your Nexus credentials.
-- **GitLab Maven Repository:**
-  - Replace `https://gitlab.example.com/api/v4/projects/<PROJECT_ID>/packages/maven` with your GitLab Maven repository URL. Replace `<PROJECT_ID>` with your GitLab project ID.
-  - Replace `your-gitlab-private-token` with your GitLab personal access token (PAT).
+### Key Points
+1. **Repositories Block**:
+   - Nexus: Set up for reading dependencies.
+   - GitLab: Set up for both reading and publishing dependencies.
+2. **No Maven Central**:
+   - `mavenCentral()` is omitted, ensuring Maven Central is not used.
 
-### 3. Publish JAR to GitLab
-Once the configuration is complete, publish the JAR using the following Gradle command:
-```bash
-./gradlew publish
-```
-
-This command will:
-1. Build your Kotlin project.
-2. Push the JAR to your GitLab Maven repository under the specified `group` and `version`.
-
-### 4. Verify the JAR in GitLab
-After publishing, verify that the JAR is uploaded by navigating to your GitLab project under **Packages & Registries > Maven Repository**.
-
-### Additional Notes:
-- If you're using GitLab CI/CD, you can automate the publishing step in your pipeline.
-- For extra security, store your credentials (e.g., Nexus password or GitLab token) in environment variables or a secure Gradle `gradle.properties` file:
-  ```properties
-  nexusUsername=your-username
-  nexusPassword=your-password
-  gitlabToken=your-private-token
-  ```
-  Update the `build.gradle.kts` to use these properties:
-  ```kotlin
-  credentials {
-      username = project.findProperty("nexusUsername") as String?
-      password = project.findProperty("nexusPassword") as String?
-  }
-  credentials(HttpHeaderCredentials::class) {
-      name = "Private-Token"
-      value = project.findProperty("gitlabToken") as String?
-  }
-  ```
+### How to Use
+1. Replace placeholders:
+   - `https://nexus.example.com/repository/maven-public/`: Your Nexus repository URL.
+   - `your-nexus-username` and `your-nexus-password`: Nexus credentials.
+   - `https://gitlab.example.com/api/v4/projects/<PROJECT_ID>/packages/maven`: Your GitLab Maven repository URL.
+   - `your-gitlab-private-token`: Your GitLab personal access token.
+2. Build your project:
+   ```bash
+   ./gradlew build
+   ```
+3. Publish to GitLab:
+   ```bash
+   ./gradlew publish
+   ```
